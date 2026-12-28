@@ -46,6 +46,7 @@ h1 .baku{color:var(--gold)}
 .hero img{display:block;width:100%;height:auto}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,8,14,.05) 40%,rgba(8,8,14,.6) 100%);pointer-events:none}
 .hero .cap{position:absolute;right:10px;bottom:7px;z-index:1;font-size:.54rem;color:rgba(200,184,160,.45);letter-spacing:.12em}
+.hero.no-hero .cap{position:static;text-align:right;padding:2px 10px 6px}
 /* scouter lens */
 .lens{
   position:relative;margin:22px auto 8px;width:min(320px,86vw);height:min(320px,86vw);
@@ -249,7 +250,7 @@ footer{margin-top:34px;text-align:center}
 </header>
 
 <div class="hero">
-  <img src="hero.jpg" alt="提灯の下、賽の行方を待つ — ひとあかり">
+  <img src="hero.jpg" onerror="this.parentElement.classList.add('no-hero')" alt="提灯の下、賽の行方を待つ — ひとあかり">
   <div class="cap">key visual: ひとあかり</div>
 </div>
 
@@ -418,7 +419,14 @@ let streak = 0;
 let running = false;
 let runMult = 1;
 
-const save = () => localStorage.setItem(KEY, JSON.stringify(D));
+const save = () => ((key,value)=>{
+  const rawSaved=localStorage.getItem(key);
+  if(rawSaved!==null)try{JSON.parse(rawSaved)}catch(_){
+    localStorage.setItem(key+'.damaged.'+Date.now(),rawSaved);
+    alert('読めない記録を退避しました。');
+  }
+  localStorage.setItem(key,value);
+})(KEY, JSON.stringify(D));
 
 // ===== bank =====
 function bankNow(){
@@ -775,6 +783,9 @@ $('btnConfirm').onclick = () => {
     date: Date.now()
   };
   if(cur === 'slot') rec.denom = D.slotDenom;
+  try{const latest=JSON.parse(localStorage.getItem(KEY));
+    if(latest){D.records=latest.records||[];D.best=latest.best||{};D.totalConfirms=latest.totalConfirms||0;}
+  }catch(_){}
   D.records.push(rec);
   D.records.sort((a,b) => b.power - a.power);
   D.records = D.records.slice(0, 30);
